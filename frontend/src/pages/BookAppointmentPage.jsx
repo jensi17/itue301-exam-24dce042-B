@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { computeFee, TIME_SLOTS } from '../utils/format';
@@ -49,7 +50,7 @@ export default function BookAppointmentPage() {
     <div className="auth-wrap">
       <form className="card form" onSubmit={handleSubmit} noValidate>
         <h2>Book an appointment</h2>
-        {bookedNo && <div className="alert alert-ok">Appointment booked! Your appointment number: <strong>{bookedNo}</strong></div>}
+        {bookedNo && <div className="alert alert-ok">Appointment booked! Your appointment number: <strong>{bookedNo}</strong>{' '}<Link to="/my-appointments">View my appointments</Link></div>}
         {error && <div className="alert alert-err" role="alert">{error}</div>}
 
         <label>Doctor

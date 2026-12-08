@@ -11,6 +11,7 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   if (token) return <Navigate to={role === 'doctor' ? '/doctor' : '/book'} replace />;
 
@@ -54,7 +55,12 @@ export default function LoginPage() {
           <label>Full name<input value={form.name} onChange={set('name')} /></label>
         )}
         <label>Email<input type="email" value={form.email} onChange={set('email')} /></label>
-        <label>Password<input type="password" value={form.password} onChange={set('password')} /></label>
+        <label>Password
+          <input type={showPassword ? 'text' : 'password'} value={form.password} onChange={set('password')} />
+        </label>
+        <label className="radio">
+          <input type="checkbox" checked={showPassword} onChange={(e) => setShowPassword(e.target.checked)} /> Show password
+        </label>
         {mode === 'register' && (
           <label>Phone (10 digits)<input value={form.phone} onChange={set('phone')} inputMode="numeric" maxLength={10} /></label>
         )}

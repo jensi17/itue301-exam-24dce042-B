@@ -94,3 +94,4 @@ legend { color: var(--muted); font-size: .75rem; text-transform: uppercase; lett
 .appt-details dd { margin: .1rem 0 0; font-weight: 600; }
 .placeholder { margin-top: 1rem; }
 @media (max-width: 600px) { .navbar { border-radius: 22px; } .page { padding-top: 1.25rem; } }
+.alert a { color: inherit; font-weight: 700; text-decoration: underline; }
