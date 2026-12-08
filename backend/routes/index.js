@@ -2,6 +2,7 @@ const express = require('express');
 const authGuard = require('../middleware/authGuard');
 const authorize = require('../middleware/authorize');
 const validateAppointment = require('../middleware/validateAppointment');
+const authLimiter = require('../middleware/rateLimiter');
 const auth = require('../controllers/authController');
 const doctors = require('../controllers/doctorController');
 const appts = require('../controllers/appointmentController');
@@ -9,8 +10,8 @@ const appts = require('../controllers/appointmentController');
 const router = express.Router();
 
 // Auth
-router.post('/auth/register', auth.register);
-router.post('/auth/login', auth.login);
+router.post('/auth/register', authLimiter, auth.register);
+router.post('/auth/login', authLimiter, auth.login);
 
 // Doctors
 router.get('/doctors', doctors.listDoctors);
