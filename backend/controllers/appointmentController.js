@@ -34,7 +34,10 @@ exports.book = async (req, res, next) => {
     if (clash) return fail(res, 409, 'This time slot is already booked for the selected doctor');
 
     // Fee is computed on the server; any client-sent fee is ignored.
-    const appointment = await Appointment.create({
+    let appointment;
+    try {
+      appointment = await Appointment.create({
+      slotKey: `${doctorId}|${parsedDate.toISOString().slice(0, 10)}|${timeSlot}`,
       appointmentNo: generateAppointmentNo(),
       patientId: req.user.id,
       doctorId,
@@ -42,7 +45,14 @@ exports.book = async (req, res, next) => {
       timeSlot,
       visitType,
       fee: computeFee(doctor.consultationFee, visitType),
-    });
+      });
+    } catch (err) {
+      // Two simultaneous requests passed the findOne check: the unique slotKey index rejects the second.
+      if (err.code === 11000 && err.keyPattern && err.keyPattern.slotKey) {
+        return fail(res, 409, 'This time slot is already booked for the selected doctor');
+      }
+      throw err;
+    }
 
     res.status(201).json({ success: true, data: appointment });
 
@@ -86,7 +96,7 @@ exports.listAll = async (req, res, next) => {
 exports.cancel = async (req, res, next) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) return fail(res, 400, 'Invalid appointment id');
-    const appointment = await Appointment.findById(req.params.id);
+    const appointment = await Appointment.findById(req.params.id).select('+slotKey');
     if (!appointment) return fail(res, 404, 'Appointment not found');
     if (String(appointment.patientId) !== String(req.user.id)) {
       return fail(res, 403, 'You can only cancel your own appointments');
@@ -94,6 +104,7 @@ exports.cancel = async (req, res, next) => {
     if (appointment.status !== 'booked') return fail(res, 400, 'Only booked appointments can be cancelled');
 
     appointment.status = 'cancelled';
+    appointment.slotKey = undefined; // frees the slot for another patient
     await appointment.save();
     await appointment.populate('doctorId', 'name specialization');
     res.status(200).json({ success: true, data: appointment });

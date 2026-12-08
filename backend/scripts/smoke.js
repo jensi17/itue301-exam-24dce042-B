@@ -25,7 +25,7 @@ const show = (label, r) => console.log(label.padEnd(34), r.status, r.cache || ''
   show('doctors #2', await call('GET', '/doctors'));
   const avail = docs.body.data.find((x) => x.isAvailable);
   const off = docs.body.data.find((x) => !x.isAvailable);
-  const date = new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10);
+  const date = new Date(Date.now() + (5 + Math.floor(Math.random() * 3000)) * 864e5).toISOString().slice(0, 10);
   show('book no token', await call('POST', '/appointments', {}));
   show('book invalid body', await call('POST', '/appointments', { doctorId: 'x' }, pt));
   show('book past date', await call('POST', '/appointments', { doctorId: avail._id, date: '2020-01-01', timeSlot: '09:00' }, pt));

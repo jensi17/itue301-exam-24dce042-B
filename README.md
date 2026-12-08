@@ -78,6 +78,7 @@ The Doctor Panel is split into its own chunk, which the browser downloads only w
 
 ## Task 4 – Business rules & error mapping
 - `POST /appointments`: 400 if doctor missing/unavailable, 409 if the doctor already has a non-cancelled booking on that date + slot, fee computed on the server (video = 80 %, rounded), unique `appointmentNo` (`MS` + timestamp + 4 random digits), dates stored at midnight UTC.
+- Race safety: besides the `findOne` clash check, active bookings carry a sparse unique `slotKey` (doctor|date|slot) that is removed on cancel, so the database rejects simultaneous double bookings. `node backend/scripts/race-test.js` fires 5 parallel bookings for one slot: result `201, 409, 409, 409, 409`.
 - Cancel only when `booked` (else 400); a cancelled slot can be booked again. Status moves forward only (`booked → checked-in → in-consultation → completed`); skipped/backward moves return 400.
 - Compound indexes on `Appointment`: `{ doctorId, date, timeSlot }` and `{ patientId, date: -1 }`.
 - Database errors are mapped by the global error handler, never leaked raw:

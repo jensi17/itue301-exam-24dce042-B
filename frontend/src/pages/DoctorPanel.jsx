@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { formatDate } from '../utils/format';
+import { STATUS_COLORS } from '../utils/statusColors';
 
 const NEXT = { booked: 'checked-in', 'checked-in': 'in-consultation', 'in-consultation': 'completed' };
 
@@ -62,7 +63,7 @@ export default function DoctorPanel() {
           <div key={a._id} className="card appt-card">
             <header className="appt-head">
               <span className="appt-no">{a.appointmentNo}</span>
-              <span className="pill">{a.status}</span>
+              <span className="pill" style={STATUS_COLORS[a.status]}>{a.status}</span>
             </header>
             <strong>{a.patientId?.name ?? 'Patient'}</strong>
             <div className="muted">{a.doctorId?.name} · {formatDate(a.date)} · {a.timeSlot} · {a.visitType}</div>

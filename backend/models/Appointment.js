@@ -11,6 +11,9 @@ const appointmentSchema = new mongoose.Schema(
     visitType: { type: String, enum: VISIT_TYPES, default: 'in-person' },
     fee: { type: Number, min: 0 },
     status: { type: String, enum: STATUSES, default: 'booked' },
+    // doctor|date|slot while the booking is active; removed on cancel. The sparse unique index
+    // makes the database itself reject a concurrent double booking (race-condition safe).
+    slotKey: { type: String, unique: true, sparse: true, select: false },
   },
   { timestamps: true }
 );
