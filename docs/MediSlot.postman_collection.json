@@ -1,0 +1,76 @@
+{
+  "info": {
+    "name": "MediSlot API (24DCE042)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api/v1" },
+    { "key": "token", "value": "" },
+    { "key": "doctorId", "value": "" },
+    { "key": "apptDate", "value": "2031-03-14" }
+  ],
+  "item": [
+    {
+      "name": "1 Login (patient)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "const j = pm.response.json();",
+        "pm.collectionVariables.set('token', j.token);",
+        "pm.test('login 200 and token present', () => { pm.response.to.have.status(200); pm.expect(j.token).to.be.a('string'); });"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"patient@medislot.com\",\n  \"password\": \"patient123\"\n}" },
+        "url": "{{baseUrl}}/auth/login"
+      }
+    },
+    {
+      "name": "2 GET /doctors (first call = MISS)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "const d = pm.response.json().data.find(x => x.isAvailable);",
+        "pm.collectionVariables.set('doctorId', d._id);",
+        "const days = 200 + Math.floor(Math.random() * 3000);",
+        "pm.collectionVariables.set('apptDate', new Date(Date.now() + days * 864e5).toISOString().slice(0, 10));",
+        "pm.test('X-Cache header is MISS', () => pm.response.to.have.header('X-Cache', 'MISS'));"
+      ] } }],
+      "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/doctors" }
+    },
+    {
+      "name": "3 GET /doctors (second call = HIT)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('X-Cache header is HIT', () => pm.response.to.have.header('X-Cache', 'HIT'));"
+      ] } }],
+      "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/doctors" }
+    },
+    {
+      "name": "4 POST /appointments (expect 201)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('201 Created with appointmentNo', () => { pm.response.to.have.status(201); pm.expect(pm.response.json().data.appointmentNo).to.match(/^MS/); });"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"doctorId\": \"{{doctorId}}\",\n  \"date\": \"{{apptDate}}\",\n  \"timeSlot\": \"09:30\",\n  \"visitType\": \"video\"\n}" },
+        "url": "{{baseUrl}}/appointments"
+      }
+    },
+    {
+      "name": "5 POST /appointments (same slot, expect 409)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('409 Conflict for double booking', () => pm.response.to.have.status(409));"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"doctorId\": \"{{doctorId}}\",\n  \"date\": \"{{apptDate}}\",\n  \"timeSlot\": \"09:30\",\n  \"visitType\": \"video\"\n}" },
+        "url": "{{baseUrl}}/appointments"
+      }
+    }
+  ]
+}
