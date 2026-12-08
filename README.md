@@ -105,7 +105,7 @@ Measured with `node backend/scripts/measure-cache.js` (client-side, includes Nod
 Interpretation: a cache HIT skips the MongoDB query, cutting server processing time by about 75 % (2.0 ms → 0.5 ms); the client-side gap is smaller because network/client overhead dominates on localhost with only four doctors, and it grows with a larger collection and real network latency.
 
 ### (c) Event-driven reminder
-`events/appointmentEvents.js` exports one shared instance of a class extending `EventEmitter`. After an appointment is saved and the 201 is sent, `appointment-booked` is emitted; `listeners/reminderListener.js` (required once in `server.js`) simulates a 2-second SMS with `[REMINDER] start` / `[REMINDER] done` logs and a `try/catch`, so a failing listener can never crash the server. Console evidence (`docs/evidence/server-console.log`):
+`events/appointmentEvents.js` exports one shared instance of a class extending `EventEmitter`. After an appointment is saved and the 201 is sent, `appointment-booked` is emitted; `listeners/reminderListener.js` (required once in `server.js`) simulates a 2-second SMS with `[REMINDER] start` / `[REMINDER] done` logs and a `try/catch`, so a failing listener can never crash the server. Console evidence (`docs/evidence/server-console-reminder.txt`):
 
 ```
 [REMINDER] start 2026-12-08T08:07:49.549Z - MS17967172695404184 with Dr. Priya Patel on 2027-07-20 at 11:30
