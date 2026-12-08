@@ -120,6 +120,28 @@ The POST response (16 ms) is logged about 2 seconds before `[REMINDER] done`, pr
 - **Slot-clash check** (`findOne` then `create`) is a race: two instances can both see the slot as free and both insert. Enforce it in the database with a unique index (e.g. a unique partial index on doctor + date + slot for active bookings) and treat the duplicate-key error as 409, or use an atomic upsert/transaction.
 - All three come from keeping state inside the process; stateless services keep state (cache, queue, locks) in shared external stores so any instance can handle any request.
 
+## Automated tests
+| Where | Command | What it covers |
+|-------|---------|----------------|
+| backend (server + MongoDB running) | `cd backend && npm test` | 14 API tests: registration rules, auth, cache MISS/HIT, booking fee, 409 clash, forward-only status, cancel rules, role gate, 404 |
+| backend | `node scripts/race-test.js` | 5 simultaneous bookings of one slot -> exactly one 201 |
+| frontend | `cd frontend && npm test` | 6 vitest unit tests for the fee rule and DD/MM/YYYY date formatting |
+
+## Security notes
+- Passwords hashed with bcrypt; password hash is `select: false` and never returned.
+- JWT (1 h) verified by `authGuard`; role checks by `authorize(...)`.
+- `helmet` security headers, a 10 kb JSON body limit and rate limiting on login/register (100 attempts / 15 min / IP, `AUTH_RATE_LIMIT` to change).
+- Secrets live only in `.env` (git-ignored); `.env.example` is committed.
+
+## Example requests (curl)
+```
+curl -X POST http://localhost:5000/api/v1/auth/login -H "Content-Type: application/json"      -d '{"email":"patient@medislot.com","password":"patient123"}'
+
+curl http://localhost:5000/api/v1/doctors -i          # X-Cache: MISS, then HIT
+
+curl -X POST http://localhost:5000/api/v1/appointments      -H "Authorization: Bearer <token>" -H "Content-Type: application/json"      -d '{"doctorId":"<id>","date":"2027-01-15","timeSlot":"10:00","visitType":"video"}'
+```
+
 ## Testing performed
 - `node backend/scripts/smoke.js` – 26 API checks (register/login, validation 400, 401/403, clash 409, cancel rules, forward-only status, role gate, cache MISS/HIT, 404). All pass.
 - `node backend/scripts/race-test.js` – 5 parallel bookings of one slot → `201, 409, 409, 409, 409`.
@@ -136,3 +158,6 @@ The POST response (16 ms) is logged about 2 seconds before `[REMINDER] done`, pr
 ## Known limitations
 - Doctor accounts are created by the seed script / directly in MongoDB (as the exam specifies); doctors are not linked to a specific `Doctor` record, so any doctor can advance any appointment.
 - Reminder SMS is simulated with a 2-second delay (no real SMS provider).
+
+## AI assistance disclosure
+Parts of this project were written with an AI coding assistant (permitted by the exam rules). The repository owner reviewed the code and is responsible for it; all commits are made under the owner's Git identity.
