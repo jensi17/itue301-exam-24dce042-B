@@ -18,6 +18,7 @@ router.patch('/doctors/:id', authGuard, authorize('doctor'), doctors.toggleAvail
 
 // Appointments
 router.post('/appointments', authGuard, authorize('patient'), validateAppointment, appts.book);
+router.get('/appointments', authGuard, authorize('doctor'), appts.listAll);
 router.get('/appointments/my', authGuard, authorize('patient'), appts.myAppointments);
 router.patch('/appointments/:id/cancel', authGuard, appts.cancel);
 router.patch('/appointments/:id/status', authGuard, authorize('doctor'), appts.updateStatus);

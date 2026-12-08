@@ -1,0 +1,8 @@
+◇ injected env (3) from .env
+[DB] Connected to MongoDB (medislot)
+[SERVER] MediSlot API running on http://localhost:5000
+[POST] [/api/v1/auth/login] [200] [97.5 ms]
+[GET] [/api/v1/doctors] [200] [4.4 ms]
+[REMINDER] start 2026-12-08T08:07:49.549Z - MS17967172695404184 with Dr. Priya Patel on 2027-07-20 at 11:30
+[POST] [/api/v1/appointments] [201] [16.2 ms]
+[REMINDER] done  2026-12-08T08:07:51.552Z - SMS sent for MS17967172695404184

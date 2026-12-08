@@ -69,6 +69,20 @@ exports.myAppointments = async (req, res, next) => {
   }
 };
 
+// Doctor view: all appointments with doctor + patient details (optionally ?status=booked).
+exports.listAll = async (req, res, next) => {
+  try {
+    const filter = req.query.status ? { status: String(req.query.status) } : {};
+    const appointments = await Appointment.find(filter)
+      .sort({ date: 1, timeSlot: 1 })
+      .populate('doctorId', 'name specialization')
+      .populate('patientId', 'name phone');
+    res.status(200).json({ success: true, count: appointments.length, data: appointments });
+  } catch (err) {
+    next(err);
+  }
+};
+
 exports.cancel = async (req, res, next) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) return fail(res, 400, 'Invalid appointment id');
@@ -108,6 +122,10 @@ exports.updateStatus = async (req, res, next) => {
 
     appointment.status = next_;
     await appointment.save();
+    await appointment.populate([
+      { path: 'doctorId', select: 'name specialization' },
+      { path: 'patientId', select: 'name phone' },
+    ]);
     res.status(200).json({ success: true, data: appointment });
   } catch (err) {
     next(err);

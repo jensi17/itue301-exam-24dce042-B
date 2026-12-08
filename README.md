@@ -54,6 +54,7 @@ The register endpoint always creates a `patient`; the doctor account is created 
 | POST | /auth/login | Public |
 | GET | /doctors | Public (cached 60 s) |
 | PATCH | /doctors/:id | Doctor |
+| GET | /appointments | Doctor (all visits, used by Doctor Panel) |
 | POST | /appointments | Patient |
 | GET | /appointments/my | Patient |
 | PATCH | /appointments/:id/cancel | Owner only |
@@ -70,7 +71,50 @@ It does not reach Level 3 because responses carry no hypermedia links (HATEOAS) 
 
 | Build | Main JS bundle | Separate chunk |
 |-------|----------------|----------------|
-| Before lazy loading (static import of DoctorPanel) | 269.30 kB (gzip 85.39 kB) | none |
-| After lazy loading (`React.lazy` + `Suspense`) | 270.70 kB (gzip 85.99 kB) | `DoctorPanel-*.js` 0.46 kB |
+| Before lazy loading (static import of DoctorPanel) | 271.09 kB (gzip 85.65 kB) | none |
+| After lazy loading (`React.lazy` + `Suspense`) | 270.74 kB (gzip 86.01 kB) | `DoctorPanel-*.js` 2.28 kB (gzip 0.93 kB) |
 
-The panel is currently a tiny placeholder, so the main bundle does not shrink; the point is that it is now emitted as its own chunk (`DoctorPanel-*.js`) that the browser downloads only when `/doctor` is opened. The saving grows as the panel gets heavier. (The small increase in the main bundle is the lazy/Suspense loader code.)
+The Doctor Panel is split into its own chunk, which the browser downloads only when `/doctor` is opened. The main bundle shrinks only slightly because the panel is small; the saving grows as the panel grows.
+
+## Task 4 – Business rules & error mapping
+- `POST /appointments`: 400 if doctor missing/unavailable, 409 if the doctor already has a non-cancelled booking on that date + slot, fee computed on the server (video = 80 %, rounded), unique `appointmentNo` (`MS` + timestamp + 4 random digits), dates stored at midnight UTC.
+- Cancel only when `booked` (else 400); a cancelled slot can be booked again. Status moves forward only (`booked → checked-in → in-consultation → completed`); skipped/backward moves return 400.
+- Compound indexes on `Appointment`: `{ doctorId, date, timeSlot }` and `{ patientId, date: -1 }`.
+- Database errors are mapped by the global error handler, never leaked raw:
+
+| Error | Example | Response |
+|-------|---------|----------|
+| `ValidationError` | register with phone `12` | 400 `{"success":false,"message":"Validation failed","errors":["Phone must be a 10-digit number"]}` |
+| Duplicate key (11000) | register an existing email | 409 `{"success":false,"message":"Duplicate value: email already exists"}` |
+| `CastError` | invalid ObjectId in a path/body | 400 `{"success":false,"message":"Invalid ... "}` |
+
+## Task 5 – Caching, events and scaling
+### (a)/(b) node-cache on `GET /doctors` (key `doctors:all`, TTL 60 s)
+The response carries `X-Cache: MISS` (from MongoDB) or `HIT` (from cache). `PATCH /doctors/:id` calls `cache.del('doctors:all')`, so the next GET is a MISS with the updated availability.
+
+Measured with `node backend/scripts/measure-cache.js` (client-side, includes Node fetch overhead) and from the server's `requestLogger` lines (server-side processing time):
+
+| Run | MISS client (ms) | HIT client (ms) | MISS server (ms) | HIT server (ms) |
+|-----|------------------|-----------------|------------------|-----------------|
+| 1 | 14.44 | 13.31 | 2.1 | 0.5 |
+| 2 | 14.19 | 6.36 | 2.0 | 0.5 |
+| 3 | 15.40 | 13.45 | 1.9 | 0.5 |
+| **Average** | **14.68** | **11.04** | **2.0** | **0.5** |
+
+Interpretation: a cache HIT skips the MongoDB query, cutting server processing time by about 75 % (2.0 ms → 0.5 ms); the client-side gap is smaller because network/client overhead dominates on localhost with only four doctors, and it grows with a larger collection and real network latency.
+
+### (c) Event-driven reminder
+`events/appointmentEvents.js` exports one shared instance of a class extending `EventEmitter`. After an appointment is saved and the 201 is sent, `appointment-booked` is emitted; `listeners/reminderListener.js` (required once in `server.js`) simulates a 2-second SMS with `[REMINDER] start` / `[REMINDER] done` logs and a `try/catch`, so a failing listener can never crash the server. Console evidence (`docs/evidence/server-console.log`):
+
+```
+[REMINDER] start 2026-12-08T08:07:49.549Z - MS17967172695404184 with Dr. Priya Patel on 2027-07-20 at 11:30
+[POST] [/api/v1/appointments] [201] [16.2 ms]
+[REMINDER] done  2026-12-08T08:07:51.552Z - SMS sent for MS17967172695404184
+```
+The POST response (16 ms) is logged about 2 seconds before `[REMINDER] done`, proving the API does not wait for the reminder.
+
+### (d) Scaling analysis (3 instances behind a load balancer)
+- **node-cache** is per-process, so each instance holds its own copy: a doctor's availability change invalidates only one instance's cache and the other two serve stale data for up to 60 s. Replace it with a shared cache such as Redis (with pub/sub or a single central key for invalidation).
+- **EventEmitter** only reaches listeners in the same process; if the instance that booked crashes before the reminder fires, the job is lost and nothing can retry it. Replace it with a durable message queue (RabbitMQ, or Redis + BullMQ) consumed by workers.
+- **Slot-clash check** (`findOne` then `create`) is a race: two instances can both see the slot as free and both insert. Enforce it in the database with a unique index (e.g. a unique partial index on doctor + date + slot for active bookings) and treat the duplicate-key error as 409, or use an atomic upsert/transaction.
+- All three come from keeping state inside the process; stateless services keep state (cache, queue, locks) in shared external stores so any instance can handle any request.
