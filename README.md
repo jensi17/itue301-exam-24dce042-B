@@ -161,3 +161,26 @@ curl -X POST http://localhost:5000/api/v1/appointments      -H "Authorization: B
 
 ## AI assistance disclosure
 Parts of this project were written with an AI coding assistant (permitted by the exam rules). The repository owner reviewed the code and is responsible for it; all commits are made under the owner's Git identity.
+
+## Submission
+- Repository: https://github.com/jensi17/itue301-exam-24dce042-B
+- Report: `docs/report/24DCE042_SetB_Report.pdf` (screenshots 1-7, taken on Windows)
+- Fresh-clone verification: `docs/evidence/fresh-clone-verification.txt`
+- Final commit SHA: the latest commit on `main` (see `git log -1`; it is quoted in the submission form).
+
+## Commit history
+| SHA | Time (IST) | Message |
+|-----|-----------|---------|
+| 4c5e7e7 | 13:33 | chore: initialize project structure and development environment |
+| 2e1eb36 | 13:37 | feat: implement examination tasks 1 to 3 (React app, Express API, JWT auth) |
+| c0feb84 | 13:44 | feat: implement core functionality - caching, event-driven reminders, doctor panel |
+| b599927 | 13:56 | feat: race-safe slot booking, shared status colours and remaining features |
+| cd118f3 | 13:57 | feat: implement core functionality - caching, event-driven reminders, doctor panel |
+| b6710de | 14:08 | docs: add submission checklist and final test evidence |
+| 1e8f246 | 14:20 | feat(api): add helmet security headers and auth rate limiting |
+| 7e58d4d | 14:32 | test(api): add automated API test suite (npm test) |
+| fcbfa60 | 14:44 | feat(ui): doctor panel status filter with live counts |
+| c7f3461 | 14:56 | feat(ui): show-password toggle on login and link to bookings after booking |
+| 5a69107 | 15:08 | test(ui): add vitest unit tests for fee and date helpers |
+| afa2e69 | 15:20 | docs: document automated tests, security notes and example requests |
+| 89db240 | 15:31 | docs(report): add Set B screenshot report PDF, screenshots and Postman collection |
