@@ -1,0 +1,33 @@
+# Final test run 2026-12-08 13:57 IST
+
+## smoke.js
+register (role=doctor ignored)     201  {"success":true,"data":{"id":"6b17bf6a941c76070bf0ed24","name":"T","em
+register duplicate                 409  {"success":false,"message":"Duplicate value: email already exists"}
+register bad phone                 400  {"success":false,"message":"Validation failed","errors":["Phone must b
+login patient                      200  {"success":true,"token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6
+login wrong pw                     401  {"success":false,"message":"Invalid email or password"}
+doctors #1                         200 MISS {"success":true,"data":[{"_id":"6b17ba1d6ea0969184d3a1f9","name":"
+doctors #2                         200 HIT {"success":true,"data":[{"_id":"6b17ba1d6ea0969184d3a1f9","name":"D
+book no token                      401  {"success":false,"message":"Authentication token missing"}
+book invalid body                  400  {"success":false,"message":"doctorId must be a valid id","errors":["do
+book past date                     400  {"success":false,"message":"date cannot be in the past","errors":["dat
+book unavailable doctor            400  {"success":false,"message":"Doctor is not available"}
+book video (fee ignored)           201  {"success":true,"data":{"appointmentNo":"MS17967184431545652","patient
+book clash 409                     409  {"success":false,"message":"This time slot is already booked for the s
+book as doctor 403                 403  {"success":false,"message":"You are not allowed to perform this action
+my appointments                    200  {"success":true,"count":1,"data":[{"_id":"6b17bf6b941c76070bf0ed27","a
+status skip -> 400                 400  {"success":false,"message":"Invalid transition: booked -> completed. N
+status next                        200  {"success":true,"data":{"_id":"6b17bf6b941c76070bf0ed27","appointmentN
+cancel non-booked 400              400  {"success":false,"message":"Only booked appointments can be cancelled"
+cancel not owner 403               403  {"success":false,"message":"You can only cancel your own appointments"
+cancel own 200                     200  {"success":true,"data":{"_id":"6b17bf6b941c76070bf0ed28","appointmentN
+rebook cancelled slot 201          201  {"success":true,"data":{"appointmentNo":"MS17967184436524134","patient
+bad id CastError 400               400  {"success":false,"message":"Invalid appointment id"}
+toggle doctor as patient 403       403  {"success":false,"message":"You are not allowed to perform this action
+toggle doctor 200                  200  {"success":true,"data":{"_id":"6b17ba1d6ea0969184d3a1f9","name":"Dr. A
+doctors after toggle (MISS)        200 MISS {"success":true,"data":[{"_id":"6b17ba1d6ea0969184d3a1f9","name":"
+toggle back                        200  {"success":true,"data":{"_id":"6b17ba1d6ea0969184d3a1f9","name":"Dr. A
+unknown route 404                  404  {"success":false,"message":"Route not found: GET /api/v1/nope"}
+
+## race-test.js
+Statuses: 201, 409, 409, 409, 409
