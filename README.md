@@ -60,7 +60,7 @@ The register endpoint always creates a `patient`; the doctor account is created 
 | PATCH | /appointments/:id/cancel | Owner only |
 | PATCH | /appointments/:id/status | Doctor |
 
-Middleware (each in `backend/middleware/`): `requestLogger` (global), `authGuard`, `authorize(...roles)`, `validateAppointment`, plus a 404 handler and a global error handler. A smoke test of every endpoint is in `backend/scripts/smoke.js` (`node scripts/smoke.js` with the server running).
+Middleware (each in `backend/middleware/`): `requestLogger` (global), `authGuard`, `authorize(...roles)`, `validateAppointment`, plus a 404 handler and a global error handler. Postman/Thunder Client can be used the same way; an automated check of every endpoint is in `backend/scripts/smoke.js` (`node scripts/smoke.js` with the server running).
 
 ## Richardson Maturity Model
 **Level 2.** The API models resources as nouns (`/doctors`, `/appointments`) and uses the right HTTP verbs and status codes (201, 400, 401, 403, 404, 409) instead of one RPC endpoint.
@@ -119,3 +119,20 @@ The POST response (16 ms) is logged about 2 seconds before `[REMINDER] done`, pr
 - **EventEmitter** only reaches listeners in the same process; if the instance that booked crashes before the reminder fires, the job is lost and nothing can retry it. Replace it with a durable message queue (RabbitMQ, or Redis + BullMQ) consumed by workers.
 - **Slot-clash check** (`findOne` then `create`) is a race: two instances can both see the slot as free and both insert. Enforce it in the database with a unique index (e.g. a unique partial index on doctor + date + slot for active bookings) and treat the duplicate-key error as 409, or use an atomic upsert/transaction.
 - All three come from keeping state inside the process; stateless services keep state (cache, queue, locks) in shared external stores so any instance can handle any request.
+
+## Testing performed
+- `node backend/scripts/smoke.js` – 26 API checks (register/login, validation 400, 401/403, clash 409, cancel rules, forward-only status, role gate, cache MISS/HIT, 404). All pass.
+- `node backend/scripts/race-test.js` – 5 parallel bookings of one slot → `201, 409, 409, 409, 409`.
+- Browser walkthrough: login, live payable fee (₹500 doctor + video = ₹400), booking and slot-taken message, My Appointments loading/filters/cancel (no re-fetch), 401 → automatic logout to `/`, `/doctor` redirects patients to `/my-appointments`, Doctor Panel status moves and availability toggle, mobile (375 px) layout.
+- `npm run build` + `npx oxlint` in `frontend/` – clean.
+
+## Evidence files (`docs/evidence/`)
+- `build-output-lazy.txt` – build output with the separate `DoctorPanel-*.js` chunk.
+- `server-console-reminder.txt` – POST log line appearing before `[REMINDER] done`.
+
+## Environment variables
+`backend/.env` (never committed; copy from `.env.example`): `MONGO_URI`, `JWT_SECRET`, `PORT`. `frontend/.env`: `VITE_API_URL`.
+
+## Known limitations
+- Doctor accounts are created by the seed script / directly in MongoDB (as the exam specifies); doctors are not linked to a specific `Doctor` record, so any doctor can advance any appointment.
+- Reminder SMS is simulated with a 2-second delay (no real SMS provider).
