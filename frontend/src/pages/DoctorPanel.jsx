@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { formatDate } from '../utils/format';
 import { STATUS_COLORS } from '../utils/statusColors';
 
+const FILTERS = ['All', 'booked', 'checked-in', 'in-consultation', 'completed', 'cancelled'];
 const NEXT = { booked: 'checked-in', 'checked-in': 'in-consultation', 'in-consultation': 'completed' };
 
 export default function DoctorPanel() {
@@ -12,6 +13,7 @@ export default function DoctorPanel() {
   const [doctors, setDoctors] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [filter, setFilter] = useState('All');
 
   useEffect(() => {
     Promise.all([api('/appointments', { token }), api('/doctors')])
@@ -36,6 +38,9 @@ export default function DoctorPanel() {
     } catch (err) { setError(err.message); }
   };
 
+  const counts = appointments.reduce((acc, a) => ({ ...acc, [a.status]: (acc[a.status] || 0) + 1 }), {});
+  const visible = appointments.filter((a) => filter === 'All' || a.status === filter);
+
   return (
     <div className="page">
       <h2>Doctor Panel</h2>
@@ -57,9 +62,16 @@ export default function DoctorPanel() {
       </div>
 
       <h3>Patient visits</h3>
-      {!loading && appointments.length === 0 && <p className="muted">No appointments yet.</p>}
+      <div className="filters">
+        <label>Status
+          <select value={filter} onChange={(e) => setFilter(e.target.value)}>
+            {FILTERS.map((f) => <option key={f} value={f}>{f === 'All' ? `All (${appointments.length})` : `${f} (${counts[f] || 0})`}</option>)}
+          </select>
+        </label>
+      </div>
+      {!loading && visible.length === 0 && <p className="muted">No appointments to show.</p>}
       <div className="grid">
-        {appointments.map((a) => (
+        {visible.map((a) => (
           <div key={a._id} className="card appt-card">
             <header className="appt-head">
               <span className="appt-no">{a.appointmentNo}</span>
